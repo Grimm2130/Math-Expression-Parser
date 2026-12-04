@@ -2,7 +2,7 @@
 #define __LEXER_UTILS_H__
 
 #define IS_ALPHA(x)     ((x) >= 'a' && (x) <= 'z')   || ((x) >= 'A' && (x) <= 'Z')
-#define IS_NUM(x)       ((x) >= '0' && (x) <= '0')
+#define IS_NUM(x)       ((x) >= '0' && (x) <= '9')
 #define IS_ALPHANUM(x)  IS_ALPHA(x) || IS_NUM(x)
 
 #define LEXER_NUM_CASE      \

@@ -10,11 +10,13 @@ typedef enum
 {
     TOKEN_T_CHAR,       // character
     TOKEN_T_SPACE,       // Space
+    TOKEN_T_NEWLINE,        // NewLine
     TOKEN_T_NUM,        // numerical
     TOKEN_T_OP,        // Operator
     TOKEN_T_ID,        // Identifer
     TOKEN_T_STR,        // String
     TOKEN_T_UNK        // Unkown
+
 } TokenType;
 
 typedef struct token
@@ -36,7 +38,8 @@ typedef struct token
 } token_t;
 
 token_t *token_create_char( const char* ex, const size_t size );
-token_t *token_create_space( const char* ex, const size_t cap );
+token_t *token_create_space( );
+token_t *token_create_newline( );
 token_t *token_create_num( const char* ex, const size_t size );
 token_t *token_create_op( const char* ex, const size_t size );
 token_t *token_create_id( const char* ex, const size_t size );

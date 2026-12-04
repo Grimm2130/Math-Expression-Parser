@@ -45,21 +45,37 @@ size_t lexer_tokenize( lexer_t* lexer, const char* input, const size_t len )
     return offset;
 }
 
+token_t* lexer_token_iter_get_next(lexer_t* lexer, bool reset)
+{
+    static token_t* token;
+    static size_t idx;
+
+    if(reset)
+    {
+        idx = lexer->token_list.front;
+    }
+
+    if(idx < TOKEN_LIST_SIZE)
+    {
+        return lexer->token_list.tokens[idx++];
+    }
+
+    return NULL;
+}
+
 void lexer_release( lexer_t* lexer )
 {
     token_t * token;
     while( lexer->token_list.count )
     {
-        if((token = lexer_token_list_get_front(lexer)) )
-        {
-            free(token);
-            lexer_token_list_pop_front(lexer);
-        }
+        lexer_token_list_pop_front(lexer);
     }
 }
 
 static void lexer_init(lexer_t* lexer)
 {
+    lexer->flt_code = 0;
+    lexer->err_str[0] = 0;
     lexer_token_list_init(lexer);
 }
 
@@ -131,15 +147,21 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
         {
             j++;
             token = token_create_str( input, j );
-            *skip_len = j - i + 1;
+            *skip_len = j - i;
         }
 
     break;
 
     case ' ':
-        j = i + 1;
 
-        token = token_create_space(input, 1);
+        token = token_create_space();
+        *skip_len = 1;
+        
+    break;
+
+    case '\n':
+
+        token = token_create_newline();
         *skip_len = 1;
         
     break;
@@ -163,7 +185,7 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
         while( IS_NUM(input[j]) ) j++;
 
         token = token_create_num( input, j );
-        *skip_len = j - i + 1;
+        *skip_len = j - i;
 
     break;
 
@@ -175,7 +197,7 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
         while( IS_ALPHANUM(input[j]) ) j++;
 
         token = token_create_id( input, j );
-        *skip_len = j - i + 1;
+        *skip_len = j - i;
 
     break;
 
@@ -183,7 +205,7 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
     LEXER_OPERATOR
         j = i + 1;
         token = token_create_op( input, j );
-        *skip_len = j - i + 1;
+        *skip_len = j - i;
     break;
     }
     
