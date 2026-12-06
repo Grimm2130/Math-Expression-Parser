@@ -12,7 +12,7 @@ typedef enum
     TOKEN_T_SPACE,       // Space
     TOKEN_T_NEWLINE,        // NewLine
     TOKEN_T_NUM,        // numerical
-    TOKEN_T_OP,        // Operator
+    TOKEN_T_OP,        // basic Operator
     TOKEN_T_ID,        // Identifer
     TOKEN_T_STR,        // String
     TOKEN_T_UNK        // Unkown

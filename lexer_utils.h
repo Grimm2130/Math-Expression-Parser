@@ -3,6 +3,8 @@
 
 #define IS_ALPHA(x)     ((x) >= 'a' && (x) <= 'z')   || ((x) >= 'A' && (x) <= 'Z')
 #define IS_NUM(x)       ((x) >= '0' && (x) <= '9')
+#define IS_OCTAL(x)       ((x) >= '0' && (x) <= '7')
+#define IS_HEX(x)       (((x) >= '0' && (x) <= '9') || (x) >= 'a' && (x) <= 'f')   || ((x) >= 'A' && (x) <= 'F' )
 #define IS_ALPHANUM(x)  IS_ALPHA(x) || IS_NUM(x)
 
 #define LEXER_NUM_CASE      \

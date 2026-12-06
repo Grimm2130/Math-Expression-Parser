@@ -45,22 +45,68 @@ size_t lexer_tokenize( lexer_t* lexer, const char* input, const size_t len )
     return offset;
 }
 
-token_t* lexer_token_iter_get_next(lexer_t* lexer, bool reset)
+void lexer_token_stream_reset(lexer_t* lexer)
 {
-    static token_t* token;
-    static size_t idx;
+    lexer->token_streamer_state.just_reset = true;
+    lexer->token_streamer_state.idx = lexer->token_list.front;
+}
 
-    if(reset)
+token_t* lexer_token_stream_prev(lexer_t* lexer)
+{
+    if( lexer->token_streamer_state.just_reset )
     {
-        idx = lexer->token_list.front;
+        lexer->token_streamer_state.just_reset = false;
+        lexer->token_streamer_state.curr_token = lexer->token_list.tokens[lexer->token_streamer_state.idx];
     }
-
-    if(idx < TOKEN_LIST_SIZE)
+    else
     {
-        return lexer->token_list.tokens[idx++];
+        // Can get prev element
+        if( (lexer->token_streamer_state.idx > 0) && lexer->token_streamer_state.idx > lexer->token_list.front - 1 )
+        {
+            lexer->token_streamer_state.curr_token = lexer->token_list.tokens[--lexer->token_streamer_state.idx];
+        }
+        else
+        {
+            lexer->token_streamer_state.curr_token = NULL;
+        }
     }
+    
+    return lexer->token_streamer_state.curr_token;
+}
 
-    return NULL;
+token_t* lexer_token_stream_curr(lexer_t* lexer)
+{
+    if( lexer->token_streamer_state.just_reset )
+    {
+        lexer->token_streamer_state.just_reset = false;
+    }
+    
+    lexer->token_streamer_state.curr_token = lexer->token_list.tokens[lexer->token_streamer_state.idx];
+    
+    return lexer->token_streamer_state.curr_token;
+}
+
+token_t* lexer_token_stream_next(lexer_t* lexer)
+{
+    if( lexer->token_streamer_state.just_reset )
+    {
+        lexer->token_streamer_state.just_reset = false;
+        lexer->token_streamer_state.curr_token = lexer->token_list.tokens[lexer->token_streamer_state.idx];
+    }
+    else
+    {
+        // Can get next element
+        if( lexer->token_streamer_state.idx < lexer->token_list.rear - 1 )
+        {
+            lexer->token_streamer_state.curr_token = lexer->token_list.tokens[++lexer->token_streamer_state.idx];
+        }
+        else
+        {
+            lexer->token_streamer_state.curr_token = NULL;
+        }
+    }
+    
+    return lexer->token_streamer_state.curr_token;
 }
 
 void lexer_release( lexer_t* lexer )
@@ -77,6 +123,9 @@ static void lexer_init(lexer_t* lexer)
     lexer->flt_code = 0;
     lexer->err_str[0] = 0;
     lexer_token_list_init(lexer);
+    lexer->token_streamer_state.just_reset = false;
+    lexer->token_streamer_state.idx = 0;
+    lexer->token_streamer_state.curr_token = NULL;
 }
 
 static void lexer_token_list_init(lexer_t* lexer)
@@ -168,25 +217,45 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
     
     // number case
     LEXER_NUM_CASE:
+    {
+        char base = 'd';        // decimal
+        
         j = i + 1;
 
         // check for hex number (0x...)
         if( input[i] == '0' )
         {
-            if( size > 3 )
+            if( size > 1 )
             {
                 if( input[j] == 'x' || input[j] == 'X' )
                 {
-                    j++;
+                    base = 'h';  // octal
+                }   
+                else
+                {
+                    base = 'o';  // octal
                 }
+                j++;
             }
         }
 
-        while( IS_NUM(input[j]) ) j++;
+        if(base == 'o')
+        { 
+            while( IS_OCTAL(input[j])  ) j++;
+        }
+        else if(base == 'h') 
+        {
+            while( IS_HEX(input[j])  ) j++;
+        }
+        else
+        {
+            while( IS_NUM(input[j])  ) j++;
+        } 
 
         token = token_create_num( input, j );
         *skip_len = j - i;
-
+        
+    }
     break;
 
     // identifier case

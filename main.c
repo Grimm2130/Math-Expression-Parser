@@ -1,3 +1,4 @@
+#include "parser.h"
 #include "lexer.h"
 #include "token.h"
 #include <stdio.h>
@@ -22,15 +23,17 @@ int main(int argc, char const *argv[])
             // Lex the characters
             token_t * token;
             lexer_t *lexer = lexer_create();
+            parser_t* parser = parser_create();
 
             lexer_tokenize(lexer, InputBuffer, strlen(InputBuffer) );
 
-            token = lexer_token_iter_get_next(lexer, true);
+            lexer_token_stream_reset(lexer);
             
-            while (token)
+            while ((token = lexer_token_stream_next(lexer)))
             {
                 printf("# %s\n", token_fmt_str(token));
-                token = lexer_token_iter_get_next(lexer, false);
+                // Update the parser with the token
+                // parser_process_token( parser, token );
             }
 
             lexer_release(lexer);

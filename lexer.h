@@ -10,7 +10,7 @@
 
 typedef struct token token_t;
 
-typedef struct 
+typedef struct lexer
 {
     char flt_code;
     char err_str[LEXER_ERR_STR_SIZE];
@@ -20,11 +20,21 @@ typedef struct
         size_t front, rear, count;
         token_t* tokens[TOKEN_LIST_SIZE];
     } token_list;
+
+    struct
+    {
+        bool just_reset;
+        int idx;
+        token_t* curr_token;
+    } token_streamer_state;
 } lexer_t;
 
 lexer_t* lexer_create();
 size_t lexer_tokenize( lexer_t* lexer, const char* input, const size_t len );
-token_t* lexer_token_iter_get_next(lexer_t* lexer, bool reset);
+void lexer_token_stream_reset(lexer_t* lexer);
+token_t* lexer_token_stream_prev(lexer_t* lexer);
+token_t* lexer_token_stream_curr(lexer_t* lexer);
+token_t* lexer_token_stream_next(lexer_t* lexer);
 void lexer_release( lexer_t* lexer );
 
 #endif // __LEXER_H__
