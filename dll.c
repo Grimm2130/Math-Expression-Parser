@@ -274,24 +274,20 @@ void* dll_iterator_curr(dll_t* list)
     return list->iter_state.curr_node ? list->iter_state.curr_node->data : NULL;
 }
 
-void* dll_iterator_next(dll_t* list)
+void dll_iterator_next(dll_t* list)
 {
     if( list->iter_state.curr_node )
     {
         list->iter_state.curr_node = list->iter_state.curr_node->right;
     }
-
-    return list->iter_state.curr_node;
 }
 
-void* dll_iterator_prev(dll_t* list)
+void dll_iterator_prev(dll_t* list)
 {
     if( list->iter_state.curr_node )
     {
         list->iter_state.curr_node = list->iter_state.curr_node->left;
     }
-    
-    return list->iter_state.curr_node;
 }
 
 

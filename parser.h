@@ -26,7 +26,14 @@ typedef struct parser
 parser_t *parser_create();
 void parser_init(parser_t *);
 int parser_process_tokens( parser_t*, lexer_t* );
+const char * parser_eval( parser_t * );
 
+#if defined(DEBUG)
+
+const char * parser_dump_nodes_infix(parser_t * parser);
+const char * parser_dump_nodes_postfix(parser_t * parser);
+
+#endif // DEBUG
 
 
 #endif // __PARSER_H__

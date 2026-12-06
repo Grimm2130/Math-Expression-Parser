@@ -49,6 +49,8 @@ void lexer_token_stream_reset(lexer_t* lexer)
 {
     lexer->token_streamer_state.just_reset = true;
     lexer->token_streamer_state.idx = lexer->token_list.front;
+    lexer->token_streamer_state.curr_token = lexer->token_streamer_state.curr_token = lexer->token_list.tokens[lexer->token_streamer_state.idx];
+
 }
 
 token_t* lexer_token_stream_prev(lexer_t* lexer)
@@ -81,7 +83,7 @@ token_t* lexer_token_stream_curr(lexer_t* lexer)
         lexer->token_streamer_state.just_reset = false;
     }
     
-    lexer->token_streamer_state.curr_token = lexer->token_list.tokens[lexer->token_streamer_state.idx];
+    // ;
     
     return lexer->token_streamer_state.curr_token;
 }

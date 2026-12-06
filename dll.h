@@ -39,8 +39,8 @@ bool dll_erase(dll_t*, void*);
 void* dll_find(dll_t*, void*);
 void dll_iterator_reset(dll_t*);
 void* dll_iterator_curr(dll_t*);
-void* dll_iterator_next(dll_t*);
-void* dll_iterator_prev(dll_t*);
+void dll_iterator_next(dll_t*);
+void dll_iterator_prev(dll_t*);
 void dll_release(dll_t*);
 
 

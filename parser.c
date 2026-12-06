@@ -70,6 +70,7 @@ static parser_node_t* parser_node_create_var();
 static void parser_node_init( parser_node_t* a );
 static bool parser_node_cmp( parser_node_t* a, parser_node_t* b );
 static void parser_node_release( parser_node_t* a );
+static const char* parser_node_str(const parser_node_t* node );
 
 static inline char parser_node_get_op_presc( const parser_operator_type type );
 static inline char parser_node_get_op_assoc( const parser_operator_type type );
@@ -166,6 +167,139 @@ static bool parser_node_cmp( parser_node_t* a, parser_node_t* b )
     return false;
 }
 
+static const char * parser_node_class_str(const parser_node_class _cls)
+{
+    switch(_cls)
+    {
+        case PARSER_NODE_C_OP: return "operator";
+        case PARSER_NODE_C_INT: return "int";
+        case PARSER_NODE_C_FLT: return "float";
+        case PARSER_NODE_C_DBL: return "double";
+        case PARSER_NODE_C_VAR: return "variable";
+        default: return "";
+    }
+}
+
+static const char * parser_op_type_str(const parser_operator_type type)
+{
+    switch(type)
+    {
+        case PARSER_OP_T_PLUS: return "+";
+        case PARSER_OP_T_MINUS: return "-";
+        case PARSER_OP_T_MUL: return "*";
+        case PARSER_OP_T_DIV: return "/";
+        case PARSER_OP_T_POW: return "^";
+        case PARSER_OP_T_SQRT: return "pow";
+        case PARSER_OP_T_MAX: return "max";
+        case PARSER_OP_T_MIN: return "min";
+        case PARSER_OP_T_NONE: 
+        default:
+            return "<none>";
+    }
+}
+
+static const char* parser_node_str(const parser_node_t* node )
+{
+    #define BUF_LEN 100
+    static char buf[BUF_LEN];
+
+    memset(buf, 0, BUF_LEN);
+
+    switch(node->_class)
+    {
+        case PARSER_NODE_C_OP:
+        {
+            switch(node->data.op)
+            {
+                case PARSER_OP_T_PLUS:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - '+'}");
+                }
+                break;
+                
+                case PARSER_OP_T_MINUS:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - '-'}");
+                }
+                break;
+                
+                case PARSER_OP_T_MUL:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - '*'}");
+                }
+                break;
+                
+                case PARSER_OP_T_DIV:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - '/'}");
+                }
+                break;
+                
+                case PARSER_OP_T_POW:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - 'pow'}");
+                }
+                break;
+                
+                case PARSER_OP_T_SQRT:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - 'sqrt'}");
+                }
+                break;
+                
+                case PARSER_OP_T_MAX:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - 'max'}");
+                }
+                break;
+                
+                case PARSER_OP_T_MIN:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - 'min'}");
+                }
+                break;
+                
+                case PARSER_OP_T_NONE:
+                default:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - '<none>'}");
+                }
+                break;
+            }
+        }
+        break;
+
+        case PARSER_NODE_C_INT:
+        {
+            snprintf(buf, BUF_LEN, "{Int - '%llu'}", node->data.val._int );
+        }
+        break;
+
+        case PARSER_NODE_C_FLT:
+        {
+            snprintf(buf, BUF_LEN, "{Float - '%f'}", node->data.val._flt );
+        }
+        break;
+
+        case PARSER_NODE_C_DBL:
+        {
+            snprintf(buf, BUF_LEN, "{Double - '%lf'}", node->data.val._dbl );
+        }
+        break;
+
+        case PARSER_NODE_C_VAR:
+        {
+            snprintf(buf, BUF_LEN, "{Variable - ('%s' @ %p)}", node->data.val.var.name, node->data.val.var.data );
+        }
+        break;
+
+        default:
+        break;
+    }
+
+    return buf;
+}
+
 static inline char parser_node_get_op_presc( const parser_operator_type type )
 {
     switch (type)
@@ -220,6 +354,7 @@ static int dll_parser_node_cmp( void* a, void* b);
 static bool dll_parser_node_match( void* a, void* b);
 static void dll_parser_node_release( void* a);
 
+static int parser_process_token_impl( parser_t* parser, lexer_t* lexer );
 static int parser_generate_postfix_sequence(parser_t*);
 static int parser_generate_expression_tree(parser_t*);
 static int parser_validate(parser_t*);
@@ -238,19 +373,52 @@ void parser_init(parser_t * parser)
     parser->exp = NULL;
     parser->nodes = dll_create( PARSER_NODE_SIZE, dll_parser_node_cmp, dll_parser_node_match, NULL );
     parser->nodes_postfix = dll_create( PARSER_NODE_SIZE, dll_parser_node_cmp, dll_parser_node_match, NULL );
+    parser->exp = NULL;
 }
 
 
-int parser_process_token( parser_t* parser, lexer_t* lexer )
+int parser_process_tokens( parser_t* parser, lexer_t* lexer )
+{
+    int res = parser_process_token_impl(parser, lexer);
+
+    if( res == 0 )
+    {
+        res = parser_generate_postfix_sequence(parser);
+
+        if( res == 0 )
+        {
+            res = parser_generate_expression_tree(parser);
+
+            if( res == 0 )
+            {
+                res = parser_validate(parser);
+            }
+        }
+    }
+
+    return res;
+}
+
+// Compute the final result
+const char * parser_eval( parser_t * parser)
+{
+    return "<not-implemented>";
+}
+
+static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
 {
     parser_node_t * node;
     token_t * p_token = NULL;
     token_t * c_token;
     token_t * n_token;
-
     
-    while((c_token = lexer_token_stream_next(lexer)))
+    // reset the lexer
+    lexer_token_stream_reset(lexer);
+    
+    while((c_token = lexer_token_stream_curr(lexer)))
     {
+        node = NULL;
+
         switch( c_token->type )
         {
             case TOKEN_T_CHAR:
@@ -258,19 +426,19 @@ int parser_process_token( parser_t* parser, lexer_t* lexer )
                 // pass
             }
             break;
-
+    
             case TOKEN_T_SPACE:
             {
                 // SKIP
             }
             break;
-
+    
             case TOKEN_T_NEWLINE:
             {
                 // SKIP
             }
             break;
-
+    
             case TOKEN_T_NUM:
             {
                 // Check for hex or octal numbers
@@ -292,68 +460,84 @@ int parser_process_token( parser_t* parser, lexer_t* lexer )
                     // if((n_token = lexer_token_stream_next(lexer)) ) 
                     // Check for floating point
                     node = parser_node_create_int( c_token->val.str.buf, c_token->val.str.len );
-                    dll_append( parser->nodes, node );
                 }
             }
             break;
-
+    
             case TOKEN_T_OP:
             {
                 // Handle basic operators
-                switch (c_token->val.c)
+                if(strncmp(c_token->val.str.buf, "+", c_token->val.str.len) == 0 )
                 {
-                    case '+':
-
-                    case '-':
-                    case '*':
-                    case '/':
-                    case '^':
-                
-                    default:
-                    case '>':
-                    case '<':
-                    case '|':
-                    case '&':
+                    node = parser_node_create_op(PARSER_OP_T_PLUS);
                 }
+
+                if(strncmp(c_token->val.str.buf, "-", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_MINUS);
+                }
+
+                if(strncmp(c_token->val.str.buf, "*", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_MUL);
+                }
+
+                if(strncmp(c_token->val.str.buf, "/", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_DIV);
+                }
+
+                if(strncmp(c_token->val.str.buf, "^", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_POW);
+                }
+                
             }
             break;
-
+    
             case TOKEN_T_ID:
             {
                 // Check of advanced operators (min, max, sqrt, pow, ...)
-
+    
                 // else handle variables
             }
             break;
-
+    
             case TOKEN_T_STR:
             {
                 // SKIP
             }
             break;
-
+    
             case TOKEN_T_UNK:
             {
                 // !ERROR
             }
             break;
-
+    
         }
-        // p_token = c_token;
-    }
 
+        if(node) dll_append( parser->nodes, node );
+
+        // move to the next token
+        lexer_token_stream_next(lexer);
+    }
+    
     return 0;
+    
 }
 
 static int parser_generate_postfix_sequence(parser_t* parser)
 {
+    static int op_idx;
+    static parser_node_t* ops[100];
+
     char c_pres, p_pres;
-    int op_idx = -1;
-    // int num_idx = -1;
     parser_node_t *c_node;
     parser_node_t *p_node;
-    static parser_node_t* ops[100];
-    // static parser_node_t* nums[100];
+
+    // reset operand stack index
+    op_idx = -1;
     dll_t *infix =  parser->nodes;
     dll_t *postfix =  parser->nodes_postfix;
 
@@ -361,17 +545,18 @@ static int parser_generate_postfix_sequence(parser_t* parser)
 
     while( (c_node = dll_iterator_curr( infix ) ) )
     {
-        c_pres = parser_node_get_op_presc(c_node->data.op);
-
         if(PARSER_NODE_IS_OP(c_node))
         {
+            // get operator prescedence
+            c_pres = parser_node_get_op_presc(c_node->data.op);
+
             // left associative
             if( parser_node_get_op_assoc(c_node->data.op) == 0)
             {
 
                 while( op_idx > -1 )
                 {
-                    p_node = ops[op_idx-1];
+                    p_node = ops[op_idx];
                     p_pres = parser_node_get_op_presc( p_node->data.op );
 
                     // current node has greater prescedence
@@ -388,15 +573,38 @@ static int parser_generate_postfix_sequence(parser_t* parser)
                 }
             }
 
-            // Append the current operator
-            dll_append(postfix, c_node );
+            // Add operator to stack
+            ops[++op_idx] = c_node;
         }
         else
         {
             dll_append(postfix, c_node );
         }
+
+        dll_iterator_next(infix);
     }
 
+    while(op_idx > -1)
+    {
+        dll_append(postfix, ops[op_idx--] );
+    }
+
+    return 0;
+}
+
+static int parser_generate_expression_tree(parser_t* parser)
+{
+    static int op_idx;
+    static mexp_tree_node_t* exp_nodes[100];
+
+
+
+    return 0;
+}
+
+static int parser_validate(parser_t* parser)
+{
+    
     return 0;
 }
 
@@ -420,53 +628,50 @@ static void dll_parser_node_release( void* a)
     }
 }
 
-/**
- * @brief                 case PARSER_OP_T_PLUS:
-                {
-                    
-                }
-                break;
 
-                case PARSER_OP_T_MINUS:
-                {
+#if defined(DEBUG)
 
-                }
-                break;
+const char * parser_dump_nodes_infix(parser_t * parser)
+{
+    static char buf[1024];
+    
+    memset(buf, 0, 1024);
+    
+    int idx = 0;
+    parser_node_t *node;
+    dll_t* nodes = parser->nodes;
+    
+    dll_iterator_reset(nodes);
+    
+    while((node = (parser_node_t*)dll_iterator_curr(nodes)))
+    {
+        idx = strlen(buf);
+        snprintf( buf + idx , 1024 - idx, "%s\n", parser_node_str(node));
+        dll_iterator_next(nodes);
+    }
+    
+    return buf;
+}
 
-                case PARSER_OP_T_MUL:
-                {
+const char * parser_dump_nodes_postfix(parser_t * parser)
+{
+    static char buf[1024];
+    
+    memset(buf, 0, 1024);
+    int idx = 0;
+    parser_node_t *node;
+    dll_t* nodes = parser->nodes_postfix;
+    
+    dll_iterator_reset(nodes);
+    
+    while((node = (parser_node_t*)dll_iterator_curr(nodes)) && idx < 1024)
+    {
+        idx = strlen(buf);
+        snprintf( buf + idx , 1024 - idx, "%s\n", parser_node_str(node));
+        dll_iterator_next(nodes);
+    }
+    
+    return buf;
+}
 
-                }
-                break;
-
-                case PARSER_OP_T_DIV:
-                {
-
-                }
-                break;
-
-                case PARSER_OP_T_POW:
-                {
-
-                }
-                break;
-
-                case PARSER_OP_T_SQRT:
-                {
-
-                }
-                break;
-
-                case PARSER_OP_T_MAX:
-                {
-
-                }
-                break;
-
-                case PARSER_OP_T_MIN:
-                {
-
-                }
-                break;
- * 
- */
+#endif

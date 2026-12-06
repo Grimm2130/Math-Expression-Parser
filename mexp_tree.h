@@ -30,21 +30,7 @@ typedef struct mexp_tree_node mexp_tree_node_t;
 
 typedef struct mexp_tree_node
 {
-    // mexp_tree_node_class _class;    
-    
-    // union
-    // {
-    //     mexp_tree_operator_type op;    
-    //     union
-    //     {
-    //         int32_t _int;
-    //         uint32_t _uint;
-    //         float   _flt;
-    //         double  _dbl;
-    //         char _var[MEXP_VAR_LEN + 1];
-    //     } val;
-    // } data;
-    
+    void* data;    
     mexp_tree_node_t *left;
     mexp_tree_node_t *right;
 } mexp_tree_node_t;

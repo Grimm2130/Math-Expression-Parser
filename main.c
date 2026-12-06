@@ -27,15 +27,17 @@ int main(int argc, char const *argv[])
 
             lexer_tokenize(lexer, InputBuffer, strlen(InputBuffer) );
 
-            lexer_token_stream_reset(lexer);
-            
-            while ((token = lexer_token_stream_next(lexer)))
+            if(parser_process_tokens(parser, lexer) == 0 )
             {
-                printf("# %s\n", token_fmt_str(token));
-                // Update the parser with the token
-                // parser_process_token( parser, token );
+                #ifdef DEBUG
+                printf("Infix: %s", parser_dump_nodes_infix(parser));
+                printf("--------\n");
+                printf("--------\n");
+                printf("Postfix: %s", parser_dump_nodes_postfix(parser));
+                #endif
             }
 
+            lexer_release(lexer);
             lexer_release(lexer);
         }
     }
