@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include <assert.h>
+#include <math.h>
 
 /*
 *	================================== PARSER_NODE ==================================
@@ -30,9 +31,9 @@ typedef enum
     PARSER_OP_T_MUL,
     PARSER_OP_T_DIV,
     PARSER_OP_T_POW,
-    PARSER_OP_T_SQRT,
     PARSER_OP_T_MAX,
     PARSER_OP_T_MIN,
+    PARSER_OP_T_SQRT,
     PARSER_OP_T_NONE,
 } parser_operator_type;
 
@@ -46,7 +47,7 @@ typedef struct parser_node
         parser_operator_type op;    
         union
         {
-            uint64_t _int;
+            int64_t _int;
             float   _flt;
             double  _dbl;
             struct
@@ -86,7 +87,7 @@ static parser_node_t* parser_node_create_op( const parser_operator_type type )
 
 static parser_node_t* parser_node_create_int( const char* str, const size_t len )
 {
-    uint64_t val = 0;
+    int64_t val = 0;
     
     parser_node_t *node = calloc(1, PARSER_NODE_SIZE );
     node->_class = PARSER_NODE_C_INT;
@@ -271,7 +272,7 @@ static const char* parser_node_str(const parser_node_t* node )
 
         case PARSER_NODE_C_INT:
         {
-            snprintf(buf, BUF_LEN, "{Int - '%llu'}", node->data.val._int );
+            snprintf(buf, BUF_LEN, "{Int - '%lld'}", node->data.val._int );
         }
         break;
 
@@ -402,7 +403,98 @@ int parser_process_tokens( parser_t* parser, lexer_t* lexer )
 // Compute the final result
 const char * parser_eval( parser_t * parser)
 {
-    return "<not-implemented>";
+    static char res_buf[100];
+    static int idx;
+    static parser_node_t* vars[100];
+    
+    parser_node_t* node;
+    parser_node_t* res;
+    parser_node_t* left;
+    parser_node_t* right;
+    
+    idx = -1;
+    dll_t* postfix = parser->nodes_postfix;
+
+    dll_iterator_reset(postfix);
+
+    while( (node = (parser_node_t*)dll_iterator_curr(postfix)) )
+    {
+        if( PARSER_NODE_IS_OP(node) )
+        {
+            res = NULL;
+
+            if((node->data.op >= PARSER_OP_T_PLUS) && (node->data.op <= PARSER_OP_T_MIN))
+            {
+                right = vars[idx--];
+                left = vars[idx--];
+                res = parser_node_create_int("0", 1 );
+            }
+
+            switch(node->data.op)
+            {
+                case PARSER_OP_T_PLUS:
+                {
+                    res->data.val._int = left->data.val._int + right->data.val._int;
+                }   
+                break;
+                case PARSER_OP_T_MINUS:
+                {
+                    res->data.val._int = left->data.val._int - right->data.val._int;
+                }   
+                break;
+                case PARSER_OP_T_MUL:
+                {
+                    res->data.val._int = left->data.val._int * right->data.val._int;
+                }   
+                break;
+                case PARSER_OP_T_DIV:
+                {
+                    res->data.val._int = left->data.val._int / right->data.val._int;
+                }   
+                break;
+                case PARSER_OP_T_POW:
+                {
+                    res->data.val._int = (uint64_t)pow((double)left->data.val._int, (double)right->data.val._int);
+                }   
+                break;
+                case PARSER_OP_T_MAX:
+                {
+                    res->data.val._int = left->data.val._int > right->data.val._int ? left->data.val._int : right->data.val._int;
+                }   
+                break;
+                case PARSER_OP_T_MIN:
+                {
+                    res->data.val._int = left->data.val._int < right->data.val._int ? left->data.val._int : right->data.val._int;
+                }   
+                break;
+
+                case PARSER_OP_T_SQRT:
+                case PARSER_OP_T_NONE:
+                default:
+                {
+                    
+                }
+                break;
+            }
+
+            if( res )
+            {
+                vars[++idx] = res;
+            }
+        }
+        else
+        {
+            vars[++idx] = node;
+        }
+
+        dll_iterator_next(postfix);
+    }
+
+    assert( idx == 0 );
+
+    snprintf(res_buf, 100, "%lld", res->data.val._int );
+
+    return res_buf;
 }
 
 static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
@@ -604,7 +696,6 @@ static int parser_generate_expression_tree(parser_t* parser)
 
 static int parser_validate(parser_t* parser)
 {
-    
     return 0;
 }
 

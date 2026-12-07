@@ -30,11 +30,14 @@ int main(int argc, char const *argv[])
             if(parser_process_tokens(parser, lexer) == 0 )
             {
                 #ifdef DEBUG
-                printf("Infix: %s", parser_dump_nodes_infix(parser));
-                printf("--------\n");
-                printf("--------\n");
-                printf("Postfix: %s", parser_dump_nodes_postfix(parser));
+                // printf("Infix: %s", parser_dump_nodes_infix(parser));
+                // printf("--------\n");
+                // printf("--------\n");
+                // printf("Postfix: %s", parser_dump_nodes_postfix(parser));
                 #endif
+                
+                printf("Result: %s\n", parser_eval(parser));
+
             }
 
             lexer_release(lexer);
