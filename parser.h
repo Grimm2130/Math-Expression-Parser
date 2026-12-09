@@ -27,6 +27,7 @@ parser_t *parser_create();
 void parser_init(parser_t *);
 int parser_process_tokens( parser_t*, lexer_t* );
 const char * parser_eval( parser_t * );
+void parser_release(parser_t *);
 
 #if defined(DEBUG)
 

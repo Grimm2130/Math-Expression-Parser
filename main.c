@@ -41,7 +41,7 @@ int main(int argc, char const *argv[])
             }
 
             lexer_release(lexer);
-            lexer_release(lexer);
+            parser_release(parser);
         }
     }
 

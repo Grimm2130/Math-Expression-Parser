@@ -190,9 +190,9 @@ static const char * parser_op_type_str(const parser_operator_type type)
         case PARSER_OP_T_MUL: return "*";
         case PARSER_OP_T_DIV: return "/";
         case PARSER_OP_T_POW: return "^";
-        case PARSER_OP_T_SQRT: return "pow";
         case PARSER_OP_T_MAX: return "max";
         case PARSER_OP_T_MIN: return "min";
+        case PARSER_OP_T_SQRT: return "pow";
         case PARSER_OP_T_NONE: 
         default:
             return "<none>";
@@ -313,11 +313,13 @@ static inline char parser_node_get_op_presc( const parser_operator_type type )
         case PARSER_OP_T_DIV:
             return 2;
 
-        case PARSER_OP_T_POW:
-        case PARSER_OP_T_SQRT:
         case PARSER_OP_T_MAX:
         case PARSER_OP_T_MIN:
             return 3;
+
+        case PARSER_OP_T_POW:
+        case PARSER_OP_T_SQRT:
+            return 4;
         
         case PARSER_OP_T_NONE:
         default:
@@ -429,6 +431,11 @@ const char * parser_eval( parser_t * parser)
                 left = vars[idx--];
                 res = parser_node_create_int("0", 1 );
             }
+            else if( node->data.op == PARSER_OP_T_SQRT )
+            {
+                right = vars[idx--];
+                res = parser_node_create_int("0", 1 );
+            }
 
             switch(node->data.op)
             {
@@ -469,6 +476,8 @@ const char * parser_eval( parser_t * parser)
                 break;
 
                 case PARSER_OP_T_SQRT:
+                    res->data.val._int = sqrtf((float)right->data.val._int);
+
                 case PARSER_OP_T_NONE:
                 default:
                 {
@@ -495,6 +504,13 @@ const char * parser_eval( parser_t * parser)
     snprintf(res_buf, 100, "%lld", res->data.val._int );
 
     return res_buf;
+}
+
+void parser_release(parser_t * parser)
+{
+    // clear contents of Expression tree
+    // Clear contents of postfix nodes
+    // Clear infix nodes
 }
 
 static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
@@ -564,34 +580,54 @@ static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
                     node = parser_node_create_op(PARSER_OP_T_PLUS);
                 }
 
-                if(strncmp(c_token->val.str.buf, "-", c_token->val.str.len) == 0 )
+                else if(strncmp(c_token->val.str.buf, "-", c_token->val.str.len) == 0 )
                 {
                     node = parser_node_create_op(PARSER_OP_T_MINUS);
                 }
 
-                if(strncmp(c_token->val.str.buf, "*", c_token->val.str.len) == 0 )
+                else if(strncmp(c_token->val.str.buf, "*", c_token->val.str.len) == 0 )
                 {
                     node = parser_node_create_op(PARSER_OP_T_MUL);
                 }
 
-                if(strncmp(c_token->val.str.buf, "/", c_token->val.str.len) == 0 )
+                else if(strncmp(c_token->val.str.buf, "/", c_token->val.str.len) == 0 )
                 {
                     node = parser_node_create_op(PARSER_OP_T_DIV);
                 }
 
-                if(strncmp(c_token->val.str.buf, "^", c_token->val.str.len) == 0 )
+                else if(strncmp(c_token->val.str.buf, "^", c_token->val.str.len) == 0 )
                 {
                     node = parser_node_create_op(PARSER_OP_T_POW);
                 }
-                
+
+                else
+                {
+                    // unknown operator
+                    assert(0);
+                }
             }
             break;
     
             case TOKEN_T_ID:
             {
-                // Check of advanced operators (min, max, sqrt, pow, ...)
-    
-                // else handle variables
+
+                // handle operators that are not single characters
+                if( (strlen("max") == c_token->val.str.len) && strncmp(c_token->val.str.buf, "max", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_MAX);
+                }
+                else if((strlen("min") == c_token->val.str.len) && strncmp(c_token->val.str.buf, "min", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_MIN);
+                }
+                else if((strlen("sqrt") == c_token->val.str.len) && strncmp(c_token->val.str.buf, "sqrt", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_SQRT);
+                }
+                else
+                {
+                    // other identifiers
+                }
             }
             break;
     
@@ -640,6 +676,7 @@ static int parser_generate_postfix_sequence(parser_t* parser)
         if(PARSER_NODE_IS_OP(c_node))
         {
             // get operator prescedence
+
             c_pres = parser_node_get_op_presc(c_node->data.op);
 
             // left associative
