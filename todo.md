@@ -13,6 +13,29 @@
   - [x] (
   - [x] )
   - [x] sqrt
+  - [ ] abs
+  - [ ] acos
+  - [ ] asin
+  - [ ] atan
+  - [ ] atan2
+  - [ ] ceil
+  - [ ] cos
+  - [ ] cosh
+  - [ ] e
+  - [ ] exp
+  - [ ] fac
+  - [ ] floor
+  - [ ] ln
+  - [ ] log10
+  - [ ] ncr
+  - [ ] npr
+  - [ ] pi
+  - [ ] pow
+  - [ ] sin
+  - [ ] sinh
+  - [ ] sqrt
+  - [ ] tan
+  - [ ] tanh
   - [ ] >
   - [ ] <
   - [ ] &
