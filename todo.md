@@ -10,13 +10,13 @@
   - [x] ^
 
 - Extend parser operation support
-  - [ ] (
-  - [ ] )
+  - [x] (
+  - [x] )
+  - [x] sqrt
   - [ ] >
   - [ ] <
   - [ ] &
   - [ ] |
-  - [ ] sqrt
   - [ ] min
   - [ ] max
   
