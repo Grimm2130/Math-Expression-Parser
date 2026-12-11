@@ -22,6 +22,8 @@ typedef enum
     PARSER_NODE_C_FLT,
     PARSER_NODE_C_DBL,
     PARSER_NODE_C_VAR,         // variable representing a constant or expression
+    PARSER_NODE_C_PARENTHESIS_OPEN,
+    PARSER_NODE_C_PARENTHESIS_CLOSE,
 } parser_node_class;
 
 typedef enum 
@@ -62,12 +64,15 @@ typedef struct parser_node
 
 #define PARSER_NODE_SIZE    (sizeof(parser_node_t))
 #define PARSER_NODE_IS_OP(node_ptr)   ((node_ptr)->_class == PARSER_NODE_C_OP)
+#define PARSER_NODE_IS_PARENTHESIS(node_ptr)   (((node_ptr)->_class == PARSER_NODE_C_PARENTHESIS_OPEN) || ((node_ptr)->_class == PARSER_NODE_C_PARENTHESIS_CLOSE))
 
 static parser_node_t* parser_node_create_op( const parser_operator_type type );
 static parser_node_t* parser_node_create_int( const char* str, const size_t len );
 static parser_node_t* parser_node_create_flt();
 static parser_node_t* parser_node_create_dbl();
 static parser_node_t* parser_node_create_var();
+static parser_node_t* parser_node_create_parenthesis_open();
+static parser_node_t* parser_node_create_parenthesis_close();
 static void parser_node_init( parser_node_t* a );
 static bool parser_node_cmp( parser_node_t* a, parser_node_t* b );
 static void parser_node_release( parser_node_t* a );
@@ -102,6 +107,23 @@ static parser_node_t* parser_node_create_int( const char* str, const size_t len 
 
     return node;
 }
+
+static parser_node_t* parser_node_create_parenthesis_open()
+{
+    parser_node_t *node = calloc(1, PARSER_NODE_SIZE );
+    node->_class = PARSER_NODE_C_PARENTHESIS_OPEN;
+    node->data.val._int = 0;
+    return node;
+}
+
+static parser_node_t* parser_node_create_parenthesis_close()
+{
+    parser_node_t *node = calloc(1, PARSER_NODE_SIZE );
+    node->_class = PARSER_NODE_C_PARENTHESIS_CLOSE;
+    node->data.val._int = 1;
+    return node;
+}
+
 
 static parser_node_t* parser_node_create_flt()
 {
@@ -177,6 +199,8 @@ static const char * parser_node_class_str(const parser_node_class _cls)
         case PARSER_NODE_C_FLT: return "float";
         case PARSER_NODE_C_DBL: return "double";
         case PARSER_NODE_C_VAR: return "variable";
+        case PARSER_NODE_C_PARENTHESIS_OPEN: return "parenthesis - (";
+        case PARSER_NODE_C_PARENTHESIS_CLOSE: return "parenthesis - )";
         default: return "";
     }
 }
@@ -235,7 +259,7 @@ static const char* parser_node_str(const parser_node_t* node )
                     snprintf(buf, BUF_LEN, "{operator - '/'}");
                 }
                 break;
-                
+
                 case PARSER_OP_T_POW:
                 {
                     snprintf(buf, BUF_LEN, "{operator - 'pow'}");
@@ -293,6 +317,19 @@ static const char* parser_node_str(const parser_node_t* node )
             snprintf(buf, BUF_LEN, "{Variable - ('%s' @ %p)}", node->data.val.var.name, node->data.val.var.data );
         }
         break;
+                
+        case PARSER_NODE_C_PARENTHESIS_OPEN:
+        {
+            snprintf(buf, BUF_LEN, "{operator - '('}");
+        }
+        break;
+        
+        case PARSER_NODE_C_PARENTHESIS_CLOSE:
+        {
+            snprintf(buf, BUF_LEN, "{operator - ')'}");
+        }
+        break;
+
 
         default:
         break;
@@ -304,26 +341,24 @@ static const char* parser_node_str(const parser_node_t* node )
 static inline char parser_node_get_op_presc( const parser_operator_type type )
 {
     switch (type)
-    {
+    {           
         case PARSER_OP_T_PLUS:
         case PARSER_OP_T_MINUS:
             return 1;
-
+        
         case PARSER_OP_T_MUL:
         case PARSER_OP_T_DIV:
             return 2;
-
+            
         case PARSER_OP_T_MAX:
         case PARSER_OP_T_MIN:
-            return 3;
-
         case PARSER_OP_T_POW:
         case PARSER_OP_T_SQRT:
             return 4;
-        
+
         case PARSER_OP_T_NONE:
         default:
-            return 127;
+            return 0;
     }
 }
 
@@ -630,6 +665,18 @@ static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
                 }
             }
             break;
+            
+            case TOKEN_T_PARENTHESIS_OPEN:
+            {
+                node = parser_node_create_parenthesis_open();
+            }
+            break;
+            
+            case TOKEN_T_PARENTHESIS_CLOSE:
+            {
+                node = parser_node_create_parenthesis_close();
+            }
+            break;
     
             case TOKEN_T_STR:
             {
@@ -676,34 +723,60 @@ static int parser_generate_postfix_sequence(parser_t* parser)
         if(PARSER_NODE_IS_OP(c_node))
         {
             // get operator prescedence
-
             c_pres = parser_node_get_op_presc(c_node->data.op);
 
             // left associative
             if( parser_node_get_op_assoc(c_node->data.op) == 0)
             {
-
                 while( op_idx > -1 )
                 {
+                    // get current operator at the top of stack
                     p_node = ops[op_idx];
-                    p_pres = parser_node_get_op_presc( p_node->data.op );
 
-                    // current node has greater prescedence
-                    if( p_pres < c_pres )
+                    if( PARSER_NODE_IS_OP(p_node) )
+                    {
+                        p_pres = parser_node_get_op_presc( p_node->data.op );
+    
+                        // current node has greater prescedence
+                        if( (p_pres < c_pres) )
+                        {
+                            break;
+                        }
+    
+                        dll_append(postfix, p_node );
+    
+                        // move to next idx
+                        op_idx--;
+                    }
+                    else if( p_node->_class == PARSER_NODE_C_PARENTHESIS_OPEN )
                     {
                         break;
                     }
-
-                    // Pop and append to postfix
-                    dll_append(postfix, p_node );
-
-                    // move to next idx
-                    op_idx--;
+                    else
+                    {
+                        // ?
+                    }
                 }
             }
 
-            // Add operator to stack
             ops[++op_idx] = c_node;
+        }
+        else if( PARSER_NODE_IS_PARENTHESIS(c_node) )
+        {
+            if(c_node->_class == PARSER_NODE_C_PARENTHESIS_OPEN)
+            {
+                ops[++op_idx] = c_node;
+            }
+            else
+            {
+                while( (op_idx > -1) && (ops[op_idx]->_class != PARSER_NODE_C_PARENTHESIS_OPEN) )
+                {
+                    dll_append(postfix, ops[op_idx--] );
+                }
+
+                assert( ops[op_idx]->_class ==  PARSER_NODE_C_PARENTHESIS_OPEN );
+                op_idx--;
+            }
         }
         else
         {

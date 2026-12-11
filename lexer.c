@@ -216,6 +216,16 @@ static token_t* lexer_get_next_token(lexer_t* lexer, const char *input, const si
         *skip_len = 1;
         
     break;
+
+    case '(':
+        token = token_create_parenthesis_open();
+        *skip_len = 1;
+    break;
+
+    case ')':
+        token = token_create_parenthesis_close();
+        *skip_len = 1;
+    break;
     
     // number case
     LEXER_NUM_CASE:

@@ -65,6 +65,22 @@ token_t *token_create_id( const char* ex, const size_t len )
     return token;
 }
 
+token_t *token_create_parenthesis_open()
+{
+    token_t* token = token_create();
+    token->type = TOKEN_T_PARENTHESIS_OPEN;
+    token->val.c = '(';
+    return token;
+}
+
+token_t *token_create_parenthesis_close()
+{
+    token_t* token = token_create();
+    token->type = TOKEN_T_PARENTHESIS_CLOSE;
+    token->val.c = '(';
+    return token;
+}
+
 token_t *token_create_str( const char* ex, const size_t len )
 {
     token_t* token = token_create();

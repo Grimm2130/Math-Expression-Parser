@@ -10,6 +10,8 @@
   - [x] ^
 
 - Extend parser operation support
+  - [ ] (
+  - [ ] )
   - [ ] >
   - [ ] <
   - [ ] &
