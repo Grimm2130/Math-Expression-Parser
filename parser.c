@@ -36,6 +36,7 @@ typedef enum
     PARSER_OP_T_MAX,
     PARSER_OP_T_MIN,
     PARSER_OP_T_SQRT,
+    PARSER_OP_T_ACOS,
     PARSER_OP_T_NONE,
 } parser_operator_type;
 
@@ -65,6 +66,21 @@ typedef struct parser_node
 #define PARSER_NODE_SIZE    (sizeof(parser_node_t))
 #define PARSER_NODE_IS_OP(node_ptr)   ((node_ptr)->_class == PARSER_NODE_C_OP)
 #define PARSER_NODE_IS_PARENTHESIS(node_ptr)   (((node_ptr)->_class == PARSER_NODE_C_PARENTHESIS_OPEN) || ((node_ptr)->_class == PARSER_NODE_C_PARENTHESIS_CLOSE))
+
+#define PARSER_NODE_SINGLE_OPERAND(node_ptr)    (   \
+    (node_ptr)->data.op == PARSER_OP_T_SQRT ||  \
+    (node_ptr)->data.op == PARSER_OP_T_ACOS  \
+)
+
+#define PARSER_NODE_DOUBLE_OPERAND(node_ptr)    (   \
+    ((node_ptr)->data.op == PARSER_OP_T_PLUS) || \
+    ((node_ptr)->data.op == PARSER_OP_T_MINUS)    || \
+    ((node_ptr)->data.op == PARSER_OP_T_MUL)  || \
+    ((node_ptr)->data.op == PARSER_OP_T_DIV)  || \
+    ((node_ptr)->data.op == PARSER_OP_T_MIN)  || \
+    ((node_ptr)->data.op == PARSER_OP_T_MAX)  || \
+    ((node_ptr)->data.op == PARSER_OP_T_POW)    \
+)
 
 static parser_node_t* parser_node_create_op( const parser_operator_type type );
 static parser_node_t* parser_node_create_int( const char* str, const size_t len );
@@ -216,7 +232,8 @@ static const char * parser_op_type_str(const parser_operator_type type)
         case PARSER_OP_T_POW: return "^";
         case PARSER_OP_T_MAX: return "max";
         case PARSER_OP_T_MIN: return "min";
-        case PARSER_OP_T_SQRT: return "pow";
+        case PARSER_OP_T_SQRT: return "sqrt";
+        case PARSER_OP_T_ACOS: return "acos";
         case PARSER_OP_T_NONE: 
         default:
             return "<none>";
@@ -269,6 +286,12 @@ static const char* parser_node_str(const parser_node_t* node )
                 case PARSER_OP_T_SQRT:
                 {
                     snprintf(buf, BUF_LEN, "{operator - 'sqrt'}");
+                }
+                break;
+                
+                case PARSER_OP_T_ACOS:
+                {
+                    snprintf(buf, BUF_LEN, "{operator - 'acos'}");
                 }
                 break;
                 
@@ -354,6 +377,7 @@ static inline char parser_node_get_op_presc( const parser_operator_type type )
         case PARSER_OP_T_MIN:
         case PARSER_OP_T_POW:
         case PARSER_OP_T_SQRT:
+        case PARSER_OP_T_ACOS:
             return 4;
 
         case PARSER_OP_T_NONE:
@@ -372,10 +396,11 @@ static inline char parser_node_get_op_assoc( const parser_operator_type type )
         case PARSER_OP_T_DIV:
             return 0;
 
-        case PARSER_OP_T_POW:
-        case PARSER_OP_T_SQRT:
         case PARSER_OP_T_MAX:
         case PARSER_OP_T_MIN:
+        case PARSER_OP_T_POW:
+        case PARSER_OP_T_SQRT:
+        case PARSER_OP_T_ACOS:
             return 1;
         
         case PARSER_OP_T_NONE:
@@ -460,15 +485,15 @@ const char * parser_eval( parser_t * parser)
         {
             res = NULL;
 
-            if((node->data.op >= PARSER_OP_T_PLUS) && (node->data.op <= PARSER_OP_T_MIN))
+            if( PARSER_NODE_SINGLE_OPERAND(node) )
+            {
+                right = vars[idx--];
+                res = parser_node_create_int("0", 1 );
+            }
+            else if(PARSER_NODE_DOUBLE_OPERAND(node))
             {
                 right = vars[idx--];
                 left = vars[idx--];
-                res = parser_node_create_int("0", 1 );
-            }
-            else if( node->data.op == PARSER_OP_T_SQRT )
-            {
-                right = vars[idx--];
                 res = parser_node_create_int("0", 1 );
             }
 
@@ -511,7 +536,12 @@ const char * parser_eval( parser_t * parser)
                 break;
 
                 case PARSER_OP_T_SQRT:
-                    res->data.val._int = sqrtf((float)right->data.val._int);
+                    res->data.val._int = sqrt((double)right->data.val._int);
+                break;
+
+                case PARSER_OP_T_ACOS:
+                    res->data.val._int = acos((double)right->data.val._int);
+                break;
 
                 case PARSER_OP_T_NONE:
                 default:
@@ -658,6 +688,10 @@ static int parser_process_token_impl( parser_t* parser, lexer_t* lexer )
                 else if((strlen("sqrt") == c_token->val.str.len) && strncmp(c_token->val.str.buf, "sqrt", c_token->val.str.len) == 0 )
                 {
                     node = parser_node_create_op(PARSER_OP_T_SQRT);
+                }
+                else if((strlen("acos") == c_token->val.str.len) && strncmp(c_token->val.str.buf, "acos", c_token->val.str.len) == 0 )
+                {
+                    node = parser_node_create_op(PARSER_OP_T_ACOS);
                 }
                 else
                 {

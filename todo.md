@@ -13,7 +13,7 @@
   - [x] (
   - [x] )
   - [x] sqrt
-  - [ ] abs
+  - [x] abs
   - [ ] acos
   - [ ] asin
   - [ ] atan
