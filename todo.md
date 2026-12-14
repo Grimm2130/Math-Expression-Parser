@@ -8,13 +8,26 @@
   - [x] /
   - [x] *
   - [x] ^
-
-- Extend parser operation support
   - [x] (
   - [x] )
   - [x] sqrt
-  - [x] abs
-  - [ ] acos
+  - [x] acos
+
+- [ ] Add validation checks
+  - [ ] Add error reporting at tokenizer level
+    - [ ] Invalid Parenthesis   
+  - [ ] Add error reporting at the parser level 
+    - [ ] Invalid inputs
+    - [ ] Flag operators that are not supported
+
+- [ ] Add Support for floating point operators
+
+- [ ] Add support for Expression tree
+
+- [ ] Add result operand resolution support.
+
+- [ ] Extend operations
+  - [ ] abs
   - [ ] asin
   - [ ] atan
   - [ ] atan2
@@ -36,6 +49,9 @@
   - [ ] sqrt
   - [ ] tan
   - [ ] tanh
+
+- [ ] Add variable support
+
   - [ ] >
   - [ ] <
   - [ ] &
