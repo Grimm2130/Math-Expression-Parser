@@ -14,9 +14,8 @@
   - [x] acos
 
 - [ ] Add validation checks
-  - [ ] Add error reporting at tokenizer level
-    - [ ] Invalid Parenthesis   
   - [ ] Add error reporting at the parser level 
+    - [ ] Invalid Parenthesis   
     - [ ] Invalid inputs
     - [ ] Flag operators that are not supported
 
@@ -50,6 +49,8 @@
   - [ ] tan
   - [ ] tanh
 
+- [ ] Improve input validation algo in parser
+
 - [ ] Add variable support
 
   - [ ] >
@@ -59,3 +60,4 @@
   - [ ] min
   - [ ] max
   
+

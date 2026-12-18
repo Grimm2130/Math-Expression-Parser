@@ -6,21 +6,38 @@
  * 
  */
 
+#include <stdint.h>
+
 #define PARSER_ERR_STR_SIZE 125U
+#define PARSER_NODE_STACK_SIZE    125U
 
 typedef struct dll dll_t;
 typedef struct lexer lexer_t;
 typedef struct mexp_tree mexp_tree_t;
+typedef struct parser_node parser_node_t;
 
 typedef struct parser
 {
     char flt_code;
-    char err_str[PARSER_ERR_STR_SIZE];
 
-    dll_t * nodes;              // default is infix
-    dll_t * nodes_postfix;      // Postfix format
-    mexp_tree_t *exp;           // Expression tree
+    dll_t * nodes;                                  // default is infix
+    dll_t * nodes_postfix;                          // Postfix format
+    mexp_tree_t *exp;                               // Expression tree
+    char err_str[PARSER_ERR_STR_SIZE];              // Error string
 
+    // Expression stack
+    struct
+    {
+        int8_t idx;
+        parser_node_t* buf[PARSER_NODE_STACK_SIZE];     
+    } op_stack;
+    
+    // Operator stack
+    struct
+    {
+        int8_t idx;
+        parser_node_t* buf[PARSER_NODE_STACK_SIZE];
+    } exp_stack;
 } parser_t;
 
 parser_t *parser_create();
