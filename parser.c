@@ -21,10 +21,10 @@ static void dll_parser_node_release( void* a);
 
 static parser_node_t* parser_exp_stack_top(parser_t*);
 static parser_node_t* parser_exp_stack_pop(parser_t*);
-static int8_t parser_exp_stack_push(parser_t*, parser_node_t*);
+static int parser_exp_stack_push(parser_t*, parser_node_t*);
 static parser_node_t* parser_op_stack_top(parser_t*);
 static parser_node_t* parser_op_stack_pop(parser_t*);
-static int8_t parser_op_stack_push(parser_t*, parser_node_t*);
+static int parser_op_stack_push(parser_t*, parser_node_t*);
 
 static int parser_process_token_impl( parser_t* parser, lexer_t* lexer );
 static int parser_generate_postfix_sequence(parser_t*);
@@ -45,7 +45,7 @@ static parser_node_t* parser_exp_stack_pop(parser_t* parser)
     return parser->exp_stack.buf[parser->exp_stack.idx--];
 }
 
-static int8_t parser_exp_stack_push(parser_t* parser, parser_node_t* node)
+static int parser_exp_stack_push(parser_t* parser, parser_node_t* node)
 {
     if( parser->exp_stack.idx == (PARSER_NODE_STACK_SIZE-1) ) return 1;
     parser->exp_stack.buf[++parser->exp_stack.idx] = node;
@@ -64,7 +64,7 @@ static parser_node_t* parser_op_stack_pop(parser_t* parser)
     return parser->op_stack.buf[parser->op_stack.idx--];
 }
 
-static int8_t parser_op_stack_push(parser_t* parser, parser_node_t* node)
+static int parser_op_stack_push(parser_t* parser, parser_node_t* node)
 {   
     if( parser->op_stack.idx == (PARSER_NODE_STACK_SIZE-1) ) return 1;
     parser->op_stack.buf[++parser->op_stack.idx] = node;
@@ -94,19 +94,18 @@ void parser_init(parser_t * parser)
 
 int parser_process_tokens( parser_t* parser, lexer_t* lexer )
 {
-    int res = parser_process_token_impl(parser, lexer);
+    int res = 1;
 
-    if( res == 0 )
+    if( parser_process_token_impl(parser, lexer) == 0 )
     {
-        res = parser_generate_postfix_sequence(parser);
-
-        if( res == 0 )
+        if( parser_generate_postfix_sequence(parser) == 0 )
         {
-            res = parser_generate_expression_tree(parser);
-
-            if( res == 0 )
+            if( parser_generate_expression_tree(parser) == 0 )
             {
-                res = parser_validate(parser);
+                if(parser_validate(parser) == 0)
+                {
+                    res = 0;
+                }
             }
         }
     }
@@ -487,16 +486,50 @@ static int parser_generate_expression_tree(parser_t* parser)
 
 static int parser_validate_parenthesis(parser_t* parser)
 {
-    // parser_node_t* node_stack[100]
+    int x;
+    parser_node_t * node;
     dll_iterator_reset( parser->nodes);
 
-    return 0;
+    while( (node = dll_iterator_curr(parser->nodes)) )
+    {
+        if(PARSER_NODE_IS_PARENTHESIS(node) )
+        {
+            if( node->_class == PARSER_NODE_C_PARENTHESIS_OPEN )
+            {
+                if( (x = parser_exp_stack_push(parser, node)) != 0 )
+                {
+                    // ! HANDLE ERROR
+                    assert(false);
+                }
+            }
+            else if( node->_class == PARSER_NODE_C_PARENTHESIS_CLOSE )
+            {
+                if( parser_exp_stack_pop(parser) == NULL )
+                {
+                    // ! HANDLE ERROR
+                    assert(false);
+                }
+            }
+        }
 
+        dll_iterator_next(parser->nodes);
+    }
+
+    return (parser_exp_stack_pop(parser) != NULL);
 }
 
 static int parser_validate(parser_t* parser)
 {
-    return false;
+    int res = 1;
+
+    if( parser_validate_parenthesis(parser) == 0 )
+    {
+        res = 0;
+    }
+
+    PARSER_STACK_INIT(&(parser->exp_stack));
+
+    return res;
 }
 
 static int dll_parser_node_cmp( void* a, void* b)
